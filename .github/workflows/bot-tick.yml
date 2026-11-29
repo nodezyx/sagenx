@@ -1,0 +1,47 @@
+name: Bot Tick (24/7 polling)
+
+# GitHub Actions can't run forever, so the bot is advanced every 5 minutes by
+# this cron. Each run polls Telegram for ~270s (TICK_SECONDS) then exits,
+# persisting its poll offset to bot_offset.txt so the next tick resumes
+# exactly where it left off. Unprocessed messages stay queued on Telegram
+# between ticks, so nothing is missed.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'        # every 5 minutes, all day
+  workflow_dispatch:             # manual trigger (testing / catch-up)
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true   # allow committing the new offset back
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: pip install -r requirements.txt
+
+      - name: Poll Telegram for 4.5 minutes
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TICK_SECONDS: "270"          # run 4m30s, leave headroom before 5m
+          OFFSET_FILE: "bot_offset.txt"
+        run: python bot.py
+
+      - name: Persist poll offset (so the next tick continues from here)
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bot_offset.txt
+          # only commit if the offset actually moved
+          if git diff --quiet --cached; then
+            echo "offset unchanged — nothing to commit"
+          else
+            git commit -m "chore: update Telegram poll offset to $(cat bot_offset.txt)"
+            git push
+          fi
