@@ -35,13 +35,17 @@ jobs:
 
       - name: Persist poll offset (so the next tick continues from here)
         run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bot_offset.txt
-          # only commit if the offset actually moved
-          if git diff --quiet --cached; then
-            echo "offset unchanged — nothing to commit"
+          set -uo pipefail
+          if [ -f bot_offset.txt ]; then
+            git config user.name  "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add bot_offset.txt
+            if git diff --quiet --cached; then
+              echo "offset unchanged — nothing to commit"
+            else
+              git commit -m "chore: update Telegram poll offset to $(cat bot_offset.txt)"
+              git push || echo "::warning::push failed; next tick may reprocess a few messages"
+            fi
           else
-            git commit -m "chore: update Telegram poll offset to $(cat bot_offset.txt)"
-            git push
+            echo "no offset file yet (no new messages this tick) — nothing to persist"
           fi

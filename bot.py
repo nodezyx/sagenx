@@ -186,6 +186,7 @@ def main():
 
     final = Bot(token).run_forever(poll_timeout=30, duration=duration,
                                    start_offset=start_offset)
+    # only persist when we actually advanced past a real update_id
     if final is not None:
         old = None
         if os.path.exists(offset_file):
@@ -196,6 +197,10 @@ def main():
             with open(offset_file, "w") as f:
                 f.write(new + "\n")
             log.info("Persisted poll offset %s -> %s (%s)", old, new, offset_file)
+        else:
+            log.info("Poll offset unchanged (%s)", new)
+    else:
+        log.info("No updates seen this tick — nothing to persist.")
 
 
 if __name__ == "__main__":
