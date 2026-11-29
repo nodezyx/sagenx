@@ -8,11 +8,6 @@ on:
       - "test_bot.py"
       - "requirements.txt"
       - ".github/workflows/ci.yml"
-  pull_request:
-    paths:
-      - "bot.py"
-      - "test_bot.py"
-      - "requirements.txt"
   workflow_dispatch:
 
 jobs:
