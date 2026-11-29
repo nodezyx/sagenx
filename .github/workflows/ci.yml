@@ -1,0 +1,34 @@
+name: CI — Bot Self-Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "bot.py"
+      - "test_bot.py"
+      - "requirements.txt"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "bot.py"
+      - "test_bot.py"
+      - "requirements.txt"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: pip install -r requirements.txt
+
+      - name: Run bot self-test
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python test_bot.py
